@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake News Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 150px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .clear-btn {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .clear-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .result {
+            display: none;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result.fake {
+            background: #ffe0e0;
+            border: 3px solid #ff4444;
+        }
+
+        .result.real {
+            background: #e0ffe0;
+            border: 3px solid #44ff44;
+        }
+
+        .result-label {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .result.fake .result-label {
+            color: #cc0000;
+        }
+
+        .result.real .result-label {
+            color: #00aa00;
+        }
+
+        .confidence {
+            font-size: 1.5em;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 30px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .result.fake .confidence-fill {
+            background: linear-gradient(90deg, #ff4444, #cc0000);
+        }
+
+        .result.real .confidence-fill {
+            background: linear-gradient(90deg, #44ff44, #00aa00);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .examples {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .examples h3 {
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .example-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #f8f8f8;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .example-btn:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Fake News Detector</h1>
+        <p class="subtitle">AI-powered news verification system</p>
+
+        <div class="input-section">
+            <label for="newsText">Enter news article or headline:</label>
+            <textarea 
+                id="newsText" 
+                placeholder="Paste a news article or headline here to check if it's real or fake..."
+            ></textarea>
+        </div>
+
+        <div class="button-container">
+            <button class="predict-btn" onclick="predictNews()">
+                🔍 Analyze News
+            </button>
+            <button class="clear-btn" onclick="clearAll()">
+                🗑️ Clear
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing news article...</p>
+        </div>
+
+        <div class="result" id="result">
+            <div class="result-label" id="resultLabel"></div>
+            <div class="confidence" id="confidence"></div>
+            <div class="confidence-bar">
+                <div class="confidence-fill" id="confidenceFill"></div>
+            </div>
+        </div>
+
+        <div class="examples">
+            <h3>Try these examples:</h3>
+            <button class="example-btn" onclick="setExample(0)">
+                Scientists discover new breakthrough in cancer research at major university
+            </button>
+            <button class="example-btn" onclick="setExample(1)">
+                SHOCKING: Aliens landed in New York City yesterday, government hiding truth!!!
+            </button>
+            <button class="example-btn" onclick="setExample(2)">
+                You won't believe what this celebrity did! Click here for shocking photos!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        const examples = [
+            "Scientists discover new breakthrough in cancer research at major university",
+            "SHOCKING: Aliens landed in New York City yesterday, government hiding truth!!!",
+            "You won't believe what this celebrity did! Click here for shocking photos!"
+        ];
+
+        function setExample(index) {
+            document.getElementById('newsText').value = examples[index];
+        }
+
+        async function predictNews() {
+            const text = document.getElementById('newsText').value.trim();
+            
+            if (text.length < 10) {
+                alert('Please enter at least 10 characters');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+            document.querySelector('.predict-btn').disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                if (!response.ok) {
+                    throw new Error('API request failed');
+                }
+
+                const data = await response.json();
+                displayResult(data);
+
+            } catch (error) {
+                alert('Error: Could not connect to API. Make sure the server is running on http://localhost:8000');
+                console.error('Error:', error);
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+                document.querySelector('.predict-btn').disabled = false;
+            }
+        }
+
+        function displayResult(data) {
+            const resultDiv = document.getElementById('result');
+            const resultLabel = document.getElementById('resultLabel');
+            const confidence = document.getElementById('confidence');
+            const confidenceFill = document.getElementById('confidenceFill');
+
+            // Set result
+            resultLabel.textContent = data.prediction === 'FAKE' ? '🚫 FAKE NEWS' : '✅ REAL NEWS';
+            confidence.textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+
+            // Set confidence bar
+            confidenceFill.style.width = `${data.confidence * 100}%`;
+            confidenceFill.textContent = `${(data.confidence * 100).toFixed(1)}%`;
+
+            // Set color scheme
+            resultDiv.className = 'result show ' + (data.prediction === 'FAKE' ? 'fake' : 'real');
+        }
+
+        function clearAll() {
+            document.getElementById('newsText').value = '';
+            document.getElementById('result').classList.remove('show');
+        }
+
+        // Allow Enter key to submit (with Ctrl/Cmd)
+        document.getElementById('newsText').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                predictNews();
+            }
+        });
+    </script>
+</body>
+</html>

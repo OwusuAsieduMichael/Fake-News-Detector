@@ -1,0 +1,27 @@
+{
+  "index_patterns": ["claims_v1*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 3,
+      "number_of_replicas": 1
+    },
+    "mappings": {
+      "properties": {
+        "claim_text": { "type": "text" },
+        "headline": { "type": "text" },
+        "entities": { "type": "keyword" },
+        "topics": { "type": "keyword" },
+        "regions": { "type": "keyword" },
+        "verdict_label": { "type": "keyword" },
+        "published_at": { "type": "date" },
+        "source_domain": { "type": "keyword" },
+        "claim_embedding": {
+          "type": "dense_vector",
+          "dims": 768,
+          "index": true,
+          "similarity": "cosine"
+        }
+      }
+    }
+  }
+}

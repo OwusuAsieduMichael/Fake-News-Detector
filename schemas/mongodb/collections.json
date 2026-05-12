@@ -1,0 +1,16 @@
+{
+  "collections": {
+    "ingestion_raw": {
+      "indexes": [
+        { "keys": { "connectorId": 1, "externalId": 1 }, "unique": true },
+        { "keys": { "ingestedAt": 1 }, "expireAfterSeconds": 7776000 }
+      ]
+    },
+    "nlp_artifacts": {
+      "indexes": [{ "keys": { "caseId": 1 } }]
+    },
+    "forensics_artifacts": {
+      "indexes": [{ "keys": { "caseId": 1 } }]
+    }
+  }
+}
